@@ -1,4 +1,4 @@
-# Full stack: docker compose up --build   (then open http://localhost:8501)
+# Full stack: docker compose up --build   (then open http://localhost:3000)
 # Database only: docker compose up -d mysql
 x-app: &app
   build: .
@@ -53,9 +53,8 @@ services:
       retries: 20
 
   ui:
-    <<: *app
-    command: streamlit run frontend/app.py --server.address 0.0.0.0 --server.port 8501 --browser.gatherUsageStats false
-    ports: ["127.0.0.1:8501:8501"]
+    build: ./frontend
+    ports: ["127.0.0.1:3000:80"]
     depends_on:
       api: {condition: service_healthy}
 

@@ -1,8 +1,10 @@
 """FastAPI backend. Run: uvicorn src.api:app --port 8000"""
 import logging
+import os
 from functools import lru_cache
 
 from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.exc import SQLAlchemyError
@@ -12,6 +14,16 @@ from src.models.schemas import ProductView, SearchFilters, SortBy
 
 logging.basicConfig(level=logging.INFO)
 app = FastAPI(title="ShopMate AI")
+
+_default_origins = "http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000,http://127.0.0.1:3000"
+_cors_origins = [o.strip() for o in os.getenv("CORS_ORIGINS", _default_origins).split(",") if o.strip()]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=_cors_origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 @lru_cache

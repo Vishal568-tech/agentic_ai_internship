@@ -7,3 +7,5 @@ __pycache__/
 data/*.csv
 embeddings/*
 !embeddings/.gitkeep
+frontend/node_modules/
+frontend/dist/

@@ -1,15 +1,15 @@
 # ShopMate AI
 
 A conversational shopping assistant: MySQL + hybrid search + RAG + an LLM tool-calling agent,
-with a FastAPI backend and a Streamlit UI.
+with a FastAPI backend and a React (Vite) UI.
 
 > All brands, products, reviews and users are **fictional, synthetic data**.
 
 ## Architecture
 
 ```
-Streamlit (frontend/app.py)
-      | HTTP
+React + Vite (frontend/)
+      | HTTP (/api proxy)
 FastAPI (src/api.py)
       |
 ShopService (src/agent/service.py)  - memory, fallback, fact checks
@@ -40,7 +40,7 @@ docker compose up --build
 ```
 
 Set `DB_PASSWORD` in `.env` before starting Compose. Docker Desktop must be installed and running.
-Open http://localhost:8501 when the services are ready.
+Open http://localhost:3000 when the services are ready.
 
 ### macOS / Linux
 
@@ -48,7 +48,7 @@ Open http://localhost:8501 when the services are ready.
 cp .env.example .env      # set DB_PASSWORD; optionally GEMINI_API_KEY
 docker compose up --build
 ```
-Open http://localhost:8501. The first run downloads images and the embedding model and can take a while.
+Open http://localhost:3000. The first run downloads images and the embedding model and can take a while.
 
 ## Local setup (Python 3.11+, MySQL 8.0.16+)
 
@@ -62,7 +62,7 @@ python -m src.database.generate_data
 python -m src.database.load_data                     # --reset to reload
 python -m src.rag.index                              # rerun whenever product text or reviews change
 uvicorn src.api:app --port 8000                      # terminal 1
-streamlit run frontend/app.py                        # terminal 2
+cd frontend && npm install && npm run dev            # terminal 2 (http://localhost:5173)
 ```
 `python main.py chat` gives a terminal chat without the servers.
 (With Docker Compose for the database only, Compose still needs `DB_PASSWORD` in `.env`.)
@@ -124,7 +124,7 @@ regression check, not as proof of accuracy on real user messages.
 | Part | Status |
 |---|---|
 | SQL, indexing, tools, memory, API, offline chat | Tested against MySQL 8.0 |
-| Streamlit UI | Tested in a headless browser (images not loaded) |
+| React UI | Built with Vite (`npm run build`) |
 | LLM agent | Tested with a scripted fake model; tool schemas accepted by the Gemini library. **Not run against Gemini** |
 | `bge-small` embeddings | Loading code tested with a tiny local model. **Real model not downloaded** |
 | Dockerfile, Compose, CI workflow | **Not run** |
@@ -143,7 +143,7 @@ src/tools/         the seven tools
 src/agent/         LLM agent, offline router, parser, session memory, service
 src/evaluation/    metrics, test cases, evaluation script
 src/api.py         FastAPI
-frontend/app.py    Streamlit
+frontend/          React + Vite UI (HTML, CSS, JS)
 tests/             pytest suite
 ```
 
