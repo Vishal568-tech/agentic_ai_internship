@@ -1,0 +1,28 @@
+name: tests
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_DATABASE: shopmate
+          MYSQL_USER: shopmate
+          MYSQL_PASSWORD: ci_password
+          MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -ushopmate -pci_password"
+          --health-interval=5s --health-retries=30
+    env:
+      DB_PASSWORD: ci_password
+      EMBEDDING_BACKEND: hashing
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -r requirements.txt
+      - run: python -m src.database.generate_data && python -m src.database.load_data
+      - run: pytest -q

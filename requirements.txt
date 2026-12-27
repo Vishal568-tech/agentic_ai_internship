@@ -1,0 +1,20 @@
+# Core
+SQLAlchemy>=2.0,<2.2
+PyMySQL>=1.1
+cryptography>=42          # needed for MySQL 8 caching_sha2_password auth
+pandas>=2.2
+pydantic-settings>=2.4
+pytest>=8
+
+# AI, API and UI
+chromadb>=1.0,<2
+sentence-transformers>=5
+langchain>=1.0,<2
+langchain-core>=1.0,<2
+langchain-text-splitters>=1.0,<2
+langgraph>=1.0,<2
+langchain-google-genai>=4,<5
+fastapi>=0.115
+uvicorn[standard]>=0.30
+streamlit>=1.50
+httpx>=0.27

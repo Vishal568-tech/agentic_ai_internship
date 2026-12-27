@@ -1,0 +1,64 @@
+# Full stack: docker compose up --build   (then open http://localhost:8501)
+# Database only: docker compose up -d mysql
+x-app: &app
+  build: .
+  image: shopmate-app
+  environment:
+    DB_HOST: mysql
+    DB_PORT: "3306"
+    DB_USER: ${DB_USER:-shopmate}
+    DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+    DB_NAME: ${DB_NAME:-shopmate}
+    GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.8-flash}
+    EMBEDDING_BACKEND: ${EMBEDDING_BACKEND:-sentence-transformers}
+    EMBEDDING_MODEL: ${EMBEDDING_MODEL:-BAAI/bge-small-en-v1.5}
+    API_URL: http://api:8000
+  volumes:
+    - embeddings:/app/embeddings
+
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: ${DB_NAME:-shopmate}
+      MYSQL_USER: ${DB_USER:-shopmate}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+    ports:
+      - "127.0.0.1:${DB_PORT:-3306}:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u$$MYSQL_USER -p$$MYSQL_PASSWORD --silent"]
+      interval: 5s
+      retries: 30
+
+  setup:          # one-off: load data (only if empty) and build the vector index
+    <<: *app
+    command: sh -c "python -m src.database.generate_data && python -m src.database.load_data --if-empty && python -m src.rag.index"
+    depends_on:
+      mysql: {condition: service_healthy}
+
+  api:
+    <<: *app
+    command: uvicorn src.api:app --host 0.0.0.0 --port 8000
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on:
+      setup: {condition: service_completed_successfully}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health', timeout=60)"]
+      interval: 10s
+      timeout: 90s
+      retries: 20
+
+  ui:
+    <<: *app
+    command: streamlit run frontend/app.py --server.address 0.0.0.0 --server.port 8501 --browser.gatherUsageStats false
+    ports: ["127.0.0.1:8501:8501"]
+    depends_on:
+      api: {condition: service_healthy}
+
+volumes:
+  mysql_data:
+  embeddings:
